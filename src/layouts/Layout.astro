@@ -1,0 +1,30 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header wrap">
+      <a class="identity" href="/" aria-label="Ethan Diederich home"><span class="monogram" aria-hidden="true">ED.</span> Ethan Diederich</a>
+      <nav aria-label="Main navigation"><a href="/#projects">Projects</a><a href="/#about">About</a></nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="wrap site-footer"><span>© {new Date().getFullYear()} Ethan Diederich</span><span>Data. Context. Useful applications.</span></footer>
+  </body>
+</html>
