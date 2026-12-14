@@ -17,7 +17,9 @@ npm run preview
 
 Development: `http://localhost:4321`. Preview serves the production `dist/` output
 at the same address; stop the dev server first. Dependencies are pinned by
-`package-lock.json`. No environment variables or external services are required.
+`package-lock.json`. The public portfolio builds without external services.
+For the private planner at **/pilot-planner/**, follow the
+[Supabase and GitHub Pages setup guide](docs/pilot-planner.md).
 
 ## Deployment settings
 

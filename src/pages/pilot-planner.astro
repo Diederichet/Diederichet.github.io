@@ -1,0 +1,42 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/pilot.css';
+---
+<Layout title="Greenville Pilot Planner | Ethan Diederich" description="A private study plan, training journal and savings tracker for private pilot training in Greenville, SC.">
+  <article class="wrap planner">
+    <header class="flight-header">
+      <div><p class="eyebrow">Private pilot certificate · Greenville, SC</p>
+      <h1>Greenville <span>Pilot Planner</span></h1></div>
+      <div class="scope" aria-hidden="true"><i>✈</i></div>
+    </header>
+    <section id="gate" class="entry">
+      <div><h2>Owner sign-in</h2><p>Open your weekly study plan, flight journal and training budget.</p></div>
+      <form id="login"><label>Email<input name="email" type="email" autocomplete="username" required /></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="primary" disabled>Sign in</button></form>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p><noscript>Enable JavaScript to sign in.</noscript>
+    <section hidden id="desk">
+      <div class="toolbar"><nav id="sections" aria-label="Planner sections"></nav><button id="logout">Sign out</button></div>
+      <div class="bar"><h2 id="heading">Weekly plan</h2><button class="primary" id="add">Add study block</button></div>
+      <div id="weekNav" class="actions"><button id="prev" aria-label="Previous week">←</button><strong id="week"></strong><button id="next" aria-label="Next week">→</button><button id="starter">Add starter week</button></div>
+      <p id="summary"></p><ul id="records"></ul>
+    </section>
+    <dialog id="editor" aria-labelledby="editTitle"><form id="editForm">
+      <h2 id="editTitle">New entry</h2>
+      <label>Type<select name="kind"></select></label>
+      <label>Title<input name="title" required maxlength="200" /></label>
+      <label>Date<input type="date" name="day" required /></label>
+      <label>Course<select name="course"></select></label>
+      <label>Duration (minutes)<input type="number" name="minutes" min="1" max="1440" /></label>
+      <label>Amount ($)<input type="number" name="amount" min="0.01" max="21474836.47" step=".01" /></label>
+      <label>Notes<textarea name="notes" rows="3"></textarea></label>
+      <label class="check"><input name="done" type="checkbox" /> Completed</label>
+      <p id="editError" role="alert"></p>
+      <div class="actions"><button class="primary">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove">Delete</button></div>
+    </form></dialog>
+  </article>
+</Layout>
+<script>
+  import '../scripts/pilot';
+</script>

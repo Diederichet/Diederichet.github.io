@@ -1,0 +1,206 @@
+.planner {
+  padding-block: clamp(28px, 5vw, 64px);
+}
+.planner [hidden] {
+  display: none !important;
+}
+.flight-header,
+.bar,
+.toolbar,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.flight-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #142b38;
+  color: white;
+  padding: clamp(26px, 5vw, 64px);
+  border-radius: 5px;
+}
+.flight-header .eyebrow {
+  color: #b6dbc9;
+  margin-bottom: 14px;
+}
+.flight-header h1 {
+  margin: 0;
+  max-width: 14ch;
+  line-height: 1.02;
+}
+.flight-header h1 span {
+  color: #c6ecdb;
+}
+.scope {
+  position: absolute;
+  right: -4%;
+  width: 48%;
+  aspect-ratio: 1;
+  z-index: -1;
+  border-radius: 100%;
+  background:
+    repeating-radial-gradient(
+      circle,
+      transparent 0 25px,
+      #a6d8bd40 26px,
+      transparent 27px 52px
+    ),
+    linear-gradient(130deg, transparent 49.7%, #a6d8bd66 50%, transparent 50.3%);
+}
+.scope i {
+  position: absolute;
+  left: 55%;
+  top: 37%;
+  color: #b6dbc9;
+  font: 2.6rem system-ui;
+  transform: rotate(-45deg);
+}
+.entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 5vw, 60px);
+  background: #edf2ec;
+  border-top: 3px solid var(--accent);
+  padding: clamp(20px, 4vw, 44px);
+  margin-top: 24px;
+}
+.entry h2,
+.bar h2 {
+  margin: 0 0 8px;
+}
+.planner form {
+  display: grid;
+  gap: 12px;
+}
+.planner label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.planner :is(input, textarea, select, button) {
+  font: inherit;
+  border: 1px solid #b8c8bf;
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 9px 12px;
+  color: inherit;
+  background: white;
+}
+.planner :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.planner button {
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.planner button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.planner .primary,
+.planner button[aria-current='page'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.planner :focus-visible {
+  outline: 3px solid #a65b20;
+  outline-offset: 2px;
+}
+.toolbar {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 28px;
+}
+.toolbar nav,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.bar {
+  margin-bottom: 18px;
+}
+#records {
+  padding: 0;
+  list-style: none;
+}
+#records li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#records li div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#records small,
+#records strong {
+  display: block;
+}
+#records small {
+  color: var(--accent);
+}
+#records p {
+  margin: 2px 0;
+  white-space: pre-wrap;
+}
+.planner dialog {
+  width: min(450px, calc(100% - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 22px;
+  color: inherit;
+}
+.planner dialog::backdrop {
+  background: #142b38aa;
+}
+.planner dialog h2,
+.planner form p {
+  margin: 0;
+}
+.planner .check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.check input {
+  width: 20px;
+  min-height: 20px;
+}
+#editError {
+  color: #903b26;
+}
+@media (max-width: 600px) {
+  #records li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entry p {
+    margin-bottom: 0;
+  }
+  .scope {
+    right: -25%;
+    width: 70%;
+    opacity: 0.45;
+  }
+  .flight-header h1 {
+    font-size: 2.65rem;
+  }
+}
