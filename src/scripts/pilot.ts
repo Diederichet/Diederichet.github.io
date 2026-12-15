@@ -1,4 +1,10 @@
 import { createClient, type Session } from '@supabase/supabase-js';
+import outlines from '../data/pilot-curriculum.json';
+
+type CatalogItem = { id: number; title: string; quiz?: boolean };
+type Chapter = { title: string; items: CatalogItem[] };
+const catalog: Record<string, Chapter[]> = outlines;
+const lessonSlot = (id: number) => 'pilot-institute:' + id;
 
 const sections = {
   'Weekly plan': ['Study block'],
@@ -78,6 +84,7 @@ let monday = shift(
 );
 let editing: Entry | undefined;
 let courseAward: string | undefined;
+let catalogSlot: string | undefined;
 const courseSlot = (course: string) => 'course-completion:' + course;
 let draftId = '';
 let request = 0;
@@ -91,7 +98,7 @@ function fields() {
   const kind = field('kind').value;
   const financial = sections.Money.includes(kind);
   for (const [name, visible] of Object.entries({
-    day: !courseAward,
+    day: !courseAward && !catalogSlot,
     course: ['Study block', 'Lesson', 'Topic'].includes(kind),
     amount: financial,
     minutes: ['Study block', 'Flight journal'].includes(kind),
@@ -101,19 +108,26 @@ function fields() {
       field('done').checked,
   })) {
     field(name).disabled = !visible;
-    field(name).closest('label')!.hidden = !visible;
+    field(name).closest('label')!.hidden =
+      !visible || (name === 'course' && !!catalogSlot);
   }
   field('amount').required = financial;
   field('completed_on').required = !field('completed_on').disabled;
 }
-function openEntry(entry?: Entry, course?: string, award = false) {
+function openEntry(
+  entry?: Entry,
+  course?: string,
+  award = false,
+  item?: CatalogItem,
+) {
   form.reset();
+  catalogSlot = item ? lessonSlot(item.id) : undefined;
   courseAward = award ? course : undefined;
   editing = entry;
   draftId = entry?.id ?? crypto.randomUUID();
   choices('kind', award ? ['Milestone'] : sections[section]);
-  field('kind').closest('label')!.hidden = award;
-  field('title').closest('label')!.hidden = award;
+  field('kind').closest('label')!.hidden = award || !!item;
+  field('title').closest('label')!.hidden = award || !!item;
   choices('course', courses);
   if (entry) {
     for (const name of [
@@ -136,6 +150,13 @@ function openEntry(entry?: Entry, course?: string, award = false) {
         : today();
   }
   if (course) field('course').value = course;
+  if (item) {
+    field('title').value = item.title;
+    if (!entry?.done) {
+      field('done').checked = true;
+      field('completed_on').value = today();
+    }
+  }
   if (award) {
     field('title').value = 'Complete ' + course;
     if (!entry?.done) {
@@ -145,11 +166,61 @@ function openEntry(entry?: Entry, course?: string, award = false) {
   }
   fields();
   el('editTitle').textContent =
-    courseAward ?? (entry ? 'Edit entry' : 'New entry');
+    item?.title ?? courseAward ?? (entry ? 'Edit entry' : 'New entry');
   el('editError').textContent = '';
   el('remove').hidden = !entry;
   dialog.showModal();
-  field(award ? 'completed_on' : 'title').focus();
+  field(award || item ? 'completed_on' : 'title').focus();
+}
+function chapterChecklist(
+  course: string,
+  chapter: Chapter,
+  saved: Map<string | null, Entry>,
+  open: boolean,
+) {
+  const details = document.createElement('details');
+  details.className = 'curriculum-chapter';
+  details.dataset.chapter = course + ':' + chapter.title;
+  details.open = open;
+  const heading = document.createElement('summary');
+  const count = chapter.items.filter(
+    (item) => saved.get(lessonSlot(item.id))?.done,
+  ).length;
+  heading.textContent =
+    chapter.title + ' · ' + count + '/' + chapter.items.length;
+  details.append(heading);
+  function showItems() {
+    if (!details.open || details.childElementCount > 1) return;
+    const list = document.createElement('ul');
+    for (const item of chapter.items) {
+      const entry = saved.get(lessonSlot(item.id));
+      const row = document.createElement('li');
+      const body = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const meta = document.createElement('small');
+      meta.textContent = [
+        item.quiz ? 'Quiz' : '',
+        entry?.done
+          ? 'Completed' +
+            (entry.completed_on ? ' ' + dateLabel(entry.completed_on) : '')
+          : 'Incomplete',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      body.append(title, meta);
+      const action = document.createElement('button');
+      action.textContent = entry?.done ? 'Edit completion' : 'Mark complete';
+      action.setAttribute('aria-label', action.textContent + ': ' + item.title);
+      action.onclick = () => openEntry(entry, course, false, item);
+      row.append(body, action);
+      list.append(row);
+    }
+    details.append(list);
+  }
+  details.ontoggle = showItems;
+  showItems();
+  return details;
 }
 function render() {
   const weekly = section === 'Weekly plan';
@@ -198,10 +269,21 @@ function render() {
   el('summary').textContent = summary;
   el('summary').hidden = curriculum;
   el('records').replaceChildren();
+  const expanded = new Set(
+    [
+      ...el('curriculum').querySelectorAll<HTMLDetailsElement>('details[open]'),
+    ].map((d) => d.dataset.chapter),
+  );
   el('curriculum').replaceChildren();
   if (curriculum) {
     for (const course of courses) {
       const entries = list.filter((r) => r.course === course);
+      const chapters = catalog[course];
+      const saved = new Map(entries.map((r) => [r.starter_slot, r]));
+      const slots = new Set(
+        chapters.flatMap((ch) => ch.items.map((item) => lessonSlot(item.id))),
+      );
+      const custom = entries.filter((r) => !slots.has(r.starter_slot ?? ''));
       const milestone = records.find(
         (r) => r.starter_slot === courseSlot(course),
       );
@@ -221,7 +303,7 @@ function render() {
         ' · ' +
         entries.filter((r) => r.done).length +
         ' of ' +
-        entries.length +
+        (slots.size + custom.length) +
         ' tracked items complete';
       const add = document.createElement('button');
       add.textContent = 'Add lesson or topic';
@@ -235,8 +317,18 @@ function render() {
       actions.className = 'actions';
       actions.append(add, complete);
       const items = document.createElement('ul');
-      items.append(...entries.map(recordRow));
-      group.append(heading, progress, actions, items);
+      items.append(...custom.map(recordRow));
+      group.append(heading, progress, actions);
+      for (const chapter of chapters)
+        group.append(
+          chapterChecklist(
+            course,
+            chapter,
+            saved,
+            expanded.has(course + ':' + chapter.title),
+          ),
+        );
+      group.append(items);
       el('curriculum').append(group);
     }
   } else el('records').append(...list.map(recordRow));
@@ -513,14 +605,12 @@ form.onsubmit = (event) => {
           .update({ ...row, revision: editing.revision + 1 })
           .eq('id', editing.id)
           .eq('revision', editing.revision)
-      : courseAward
-        ? db!
-            .from('pilot_records')
-            .insert({
-              ...row,
-              id: draftId,
-              starter_slot: courseSlot(courseAward),
-            })
+      : courseAward || catalogSlot
+        ? db!.from('pilot_records').insert({
+            ...row,
+            id: draftId,
+            starter_slot: catalogSlot ?? courseSlot(courseAward!),
+          })
         : db!
             .from('pilot_records')
             .upsert(
@@ -528,6 +618,12 @@ form.onsubmit = (event) => {
               { onConflict: 'id', ignoreDuplicates: true },
             );
     const { data, error } = await query.select('id');
+    if (catalogSlot && error?.code === '23505') {
+      await refresh();
+      throw Error(
+        'This curriculum item was saved on another device. Cancel and reopen it to see the latest progress.',
+      );
+    }
     if (error) throw error;
     if (editing && !data.length) {
       await refresh();

@@ -31,7 +31,9 @@ Share the deployed planner URL using **Copy progress link**. Before login, visit
 
 Run [003_curriculum_dates.sql](../supabase/migrations/003_curriculum_dates.sql) once in the Supabase SQL Editor after the earlier migrations. This adds an optional completion date without changing existing entry dates or guessing when older lessons were finished.
 
-Under **Course progress**, each of your three courses has a checklist even before you add any lessons. Choose **Add lesson or topic** on the relevant course and copy the title from your Pilot Institute dashboard. New items start incomplete. **Complete** records today's Greenville date; use **Edit → Date completed** to backdate or correct it. **Reopen** clears the completion date.
+Under **Course progress**, expand a chapter to see the public LMS outline in source order. The December 15, 2026 snapshot includes [Private Pilot Made Easy](https://lms.pilotinstitute.com/class/87/lesson/5510) (33 chapters, 612 items), [Radio Communications Made Easy](https://lms.pilotinstitute.com/class/38/lesson/1479) (7 chapters, 115 items), and [Checkride Made Easy](https://lms.pilotinstitute.com/class/98/lesson/7245) (8 chapters, 59 items). The [catalog](../src/data/pilot-curriculum.json) contains outline metadata, not videos, quiz questions, or answers. It does not automatically update from the LMS.
+
+Items start incomplete. **Mark complete** opens a form with today's Greenville date selected; change the date if needed and save. **Edit completion** lets you correct the date or uncheck **Completed**. These records sync via Supabase, not your Pilot Institute account. Quiz completions count as completed LMS items in the guest lesson total. Existing manually entered lessons and topics remain separate rather than being matched by ambiguous titles. **Add lesson or topic** still works for extras.
 
 **Mark course complete** records a separate, dated milestone. Finishing every item you have entered does not automatically finish the course, since your checklist may be partial. To undo course completion, use **Edit course completion**, uncheck **Completed**, and save. A completed course counts once toward public milestones, not lessons; titles and dates remain private.
 
@@ -45,7 +47,7 @@ Under **Course progress**, each of your three courses has a checklist even befor
    ```
 
 2. Run `npm run dev`, then open <http://localhost:4321/pilot-planner/>. Restart the server after changing these values. Sign in with the dashboard-created owner account.
-3. Choose **Add starter week** for a Tuesday and Thursday after-work session and a Saturday review using the three Pilot Institute courses. Each block's date, duration, course, notes and completion are editable. Reapplying the template skips existing slots. Under **Course progress**, enter lesson or topic titles from your own course dashboard; counts reflect the entries you track, not an imported syllabus.
+3. Choose **Add starter week** for a Tuesday and Thursday after-work session and a Saturday review using the three Pilot Institute courses. Each block's date, duration, course, notes and completion are editable. Reapplying the template skips existing slots.
 4. For a release check, stop the dev server, run `npm run check`, `npm run build`, then `npm run preview` and reopen the route.
 
 ## Configure the existing GitHub Pages build
