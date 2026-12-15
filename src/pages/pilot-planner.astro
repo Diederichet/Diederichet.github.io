@@ -9,6 +9,16 @@ import '../styles/pilot.css';
       <h1>Greenville <span>Pilot Planner</span></h1></div>
       <div class="scope" aria-hidden="true"><i>✈</i></div>
     </header>
+    <section id="guest" aria-labelledby="guestHeading">
+      <div class="bar"><h2 id="guestHeading">Training progress</h2><button id="share" hidden>Copy progress link</button></div>
+      <dl class="progress-totals">
+        <div><dt>Flight time logged</dt><dd id="flightTime">—</dd></div>
+        <div><dt>Lessons completed</dt><dd id="lessonsDone">—</dd></div>
+        <div><dt>Milestones reached</dt><dd id="milestonesDone">—</dd></div>
+      </dl>
+      <p id="guestStatus" role="status">Loading progress…</p>
+      <p id="shareStatus" role="status"></p>
+    </section>
     <section id="gate" class="entry">
       <div><h2>Owner sign-in</h2><p>Open your weekly study plan, flight journal and training budget.</p></div>
       <form id="login"><label>Email<input name="email" type="email" autocomplete="username" required /></label>
@@ -20,7 +30,7 @@ import '../styles/pilot.css';
       <div class="toolbar"><nav id="sections" aria-label="Planner sections"></nav><button id="logout">Sign out</button></div>
       <div class="bar"><h2 id="heading">Weekly plan</h2><button class="primary" id="add">Add study block</button></div>
       <div id="weekNav" class="actions"><button id="prev" aria-label="Previous week">←</button><strong id="week"></strong><button id="next" aria-label="Next week">→</button><button id="starter">Add starter week</button></div>
-      <p id="summary"></p><ul id="records"></ul>
+      <p id="summary"></p><div id="curriculum"></div><ul id="records"></ul>
     </section>
     <dialog id="editor" aria-labelledby="editTitle"><form id="editForm">
       <h2 id="editTitle">New entry</h2>
@@ -32,6 +42,7 @@ import '../styles/pilot.css';
       <label>Amount ($)<input type="number" name="amount" min="0.01" max="21474836.47" step=".01" /></label>
       <label>Notes<textarea name="notes" rows="3"></textarea></label>
       <label class="check"><input name="done" type="checkbox" /> Completed</label>
+      <label hidden>Date completed<input type="date" name="completed_on" disabled /></label>
       <p id="editError" role="alert"></p>
       <div class="actions"><button class="primary">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove">Delete</button></div>
     </form></dialog>

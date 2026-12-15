@@ -21,6 +21,20 @@ The portfolio serves the interface at `/pilot-planner/`. Private entries live in
    Verify it returned just your account. Mark only this account. If already signed in, sign out and back in to get a fresh token.
 6. From **Connect** copy the project URL (`https://<project-ref>.supabase.co`); from **Settings → API Keys** copy the **publishable** key starting with `sb_publishable_`. Do not use the database password, a secret key, a service-role JWT or your owner password as a build variable.
 
+## Public progress for friends and family
+
+After [001_pilot_planner.sql](../supabase/migrations/001_pilot_planner.sql), run [002_guest_progress.sql](../supabase/migrations/002_guest_progress.sql) once in the Supabase SQL Editor. If the planner is already configured, run **only the second migration**. No new key, account, or change to the table's permissions is needed.
+
+Share the deployed planner URL using **Copy progress link**. Before login, visitors see total time from Flight journal durations, the number of Lesson entries marked completed, and the number of completed Milestone entries. Study time and Topic entries do not count as flight time or completed lessons. The database calculates these totals from the designated owner's records; visitors cannot retrieve individual records, titles, dates, notes, or financial information. Reopening, editing, or deleting an entry updates the totals on the next refresh. A dash means totals could not be loaded, not zero.
+
+## Course checklists and completion dates
+
+Run [003_curriculum_dates.sql](../supabase/migrations/003_curriculum_dates.sql) once in the Supabase SQL Editor after the earlier migrations. This adds an optional completion date without changing existing entry dates or guessing when older lessons were finished.
+
+Under **Course progress**, each of your three courses has a checklist even before you add any lessons. Choose **Add lesson or topic** on the relevant course and copy the title from your Pilot Institute dashboard. New items start incomplete. **Complete** records today's Greenville date; use **Edit → Date completed** to backdate or correct it. **Reopen** clears the completion date.
+
+**Mark course complete** records a separate, dated milestone. Finishing every item you have entered does not automatically finish the course, since your checklist may be partial. To undo course completion, use **Edit course completion**, uncheck **Completed**, and save. A completed course counts once toward public milestones, not lessons; titles and dates remain private.
+
 ## Local use
 
 1. With Node 24 and npm installed, run `npm ci` from the repo root. Copy [.env.example](../.env.example) to `.env.local` (PowerShell: `Copy-Item .env.example .env.local`). Fill in the two values:
@@ -43,7 +57,7 @@ After review, deploying the updated workflow on `main` will serve <https://ethan
 ## Verify against your configured project
 
 1. Open the planner in two independent browser profiles (or two different browsers). Sign in as the owner in each. In A, open **Notebook → Add entry → Question**, give it a unique title, and save. Switch to B: the title should appear on focus, on reload, or within 30 seconds while visible. Edit the note in B and confirm the edit appears in A.
-2. Sign out in B. Only the sign-in form should remain, including after reload. A should remain signed in. In B, also check the database boundary directly: open DevTools Console, substitute your **public** URL and key, and run:
+2. Sign out in B. The public totals and sign-in form should remain after reload, but not the private notebook entry or editor. A should remain signed in. In A, add a temporary Flight journal entry with 75 minutes. Reload B: flight time should increase by 1h 15m without revealing its title. Delete the test flight in A and check the total returns to its previous value. In B, also check the database boundary directly: open DevTools Console, substitute your **public** URL and key, and run:
 
    ```js
    const response = await fetch('https://YOUR-PROJECT-REF.supabase.co/rest/v1/pilot_records?select=id&limit=1', {

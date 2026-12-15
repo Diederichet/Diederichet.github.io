@@ -129,11 +129,11 @@
 .bar {
   margin-bottom: 18px;
 }
-#records {
+:is(#records, .course-group ul) {
   padding: 0;
   list-style: none;
 }
-#records li {
+:is(#records, .course-group ul) li {
   padding: 14px 0;
   border-top: 1px solid var(--line);
   display: flex;
@@ -141,18 +141,18 @@
   justify-content: space-between;
   gap: 12px;
 }
-#records li div {
+:is(#records, .course-group ul) li div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-#records small,
-#records strong {
+:is(#records, .course-group ul) small,
+:is(#records, .course-group ul) strong {
   display: block;
 }
-#records small {
+:is(#records, .course-group ul) small {
   color: var(--accent);
 }
-#records p {
+:is(#records, .course-group ul) p {
   margin: 2px 0;
   white-space: pre-wrap;
 }
@@ -185,7 +185,7 @@
   color: #903b26;
 }
 @media (max-width: 600px) {
-  #records li {
+  :is(#records, .course-group ul) li {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -204,3 +204,22 @@
     font-size: 2.65rem;
   }
 }
+#guest { margin-block: 32px; }
+.progress-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.progress-totals div { background: #edf2ec; border-top: 2px solid var(--accent); padding: 16px 20px; }
+.progress-totals dt { color: var(--muted); font-size: .9rem; }
+.progress-totals dd { margin: 6px 0 0; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 650; }
+#shareStatus { overflow-wrap:anywhere; }
+.course-group {
+  padding: 20px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+}
+.course-group h3 { margin-bottom: 6px; }
+.course-group p { margin-bottom: 12px; }
+.course-group ul:empty { display: none; }

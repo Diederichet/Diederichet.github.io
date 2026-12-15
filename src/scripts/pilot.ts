@@ -24,6 +24,8 @@ type Entry = {
   title: string;
   notes: string;
   done: boolean;
+  completed_on: string | null;
+  starter_slot: string | null;
   minutes: number | null;
   cents: number | null;
 };
@@ -75,6 +77,8 @@ let monday = shift(
   -((new Date(today() + 'T12:00Z').getUTCDay() + 6) % 7),
 );
 let editing: Entry | undefined;
+let courseAward: string | undefined;
+const courseSlot = (course: string) => 'course-completion:' + course;
 let draftId = '';
 let request = 0;
 let writing = false;
@@ -87,21 +91,29 @@ function fields() {
   const kind = field('kind').value;
   const financial = sections.Money.includes(kind);
   for (const [name, visible] of Object.entries({
+    day: !courseAward,
     course: ['Study block', 'Lesson', 'Topic'].includes(kind),
     amount: financial,
     minutes: ['Study block', 'Flight journal'].includes(kind),
     done: trackable(kind),
+    completed_on:
+      (Boolean(courseAward) || sections['Course progress'].includes(kind)) &&
+      field('done').checked,
   })) {
     field(name).disabled = !visible;
     field(name).closest('label')!.hidden = !visible;
   }
   field('amount').required = financial;
+  field('completed_on').required = !field('completed_on').disabled;
 }
-function openEntry(entry?: Entry) {
+function openEntry(entry?: Entry, course?: string, award = false) {
   form.reset();
+  courseAward = award ? course : undefined;
   editing = entry;
   draftId = entry?.id ?? crypto.randomUUID();
-  choices('kind', sections[section]);
+  choices('kind', award ? ['Milestone'] : sections[section]);
+  field('kind').closest('label')!.hidden = award;
+  field('title').closest('label')!.hidden = award;
   choices('course', courses);
   if (entry) {
     for (const name of [
@@ -114,6 +126,7 @@ function openEntry(entry?: Entry) {
     ] as const)
       field(name).value = String(entry[name] ?? '');
     field('done').checked = entry.done;
+    field('completed_on').value = entry.completed_on ?? '';
     field('amount').value = entry.cents ? String(entry.cents / 100) : '';
   } else {
     field('day').value =
@@ -122,12 +135,21 @@ function openEntry(entry?: Entry) {
         ? monday
         : today();
   }
+  if (course) field('course').value = course;
+  if (award) {
+    field('title').value = 'Complete ' + course;
+    if (!entry?.done) {
+      field('done').checked = true;
+      field('completed_on').value = today();
+    }
+  }
   fields();
-  el('editTitle').textContent = entry ? 'Edit entry' : 'New entry';
+  el('editTitle').textContent =
+    courseAward ?? (entry ? 'Edit entry' : 'New entry');
   el('editError').textContent = '';
   el('remove').hidden = !entry;
   dialog.showModal();
-  field('title').focus();
+  field(award ? 'completed_on' : 'title').focus();
 }
 function render() {
   const weekly = section === 'Weekly plan';
@@ -141,8 +163,11 @@ function render() {
       'aria-current',
       button.textContent === section ? 'page' : 'false',
     );
+  const curriculum = section === 'Course progress';
+  el('add').hidden = curriculum;
   const list = records.filter(
     (r) =>
+      !r.starter_slot?.startsWith('course-completion:') &&
       sections[section].includes(r.kind) &&
       (!weekly || (r.day >= monday && r.day <= shift(monday, 6))),
   );
@@ -157,19 +182,6 @@ function render() {
         list.reduce((sum, r) => sum + (r.minutes || 0), 0) +
         ' minutes planned'
       : 'Start with three short study blocks or add your own.';
-  if (section === 'Course progress')
-    summary = courses
-      .map((course) => {
-        const items = list.filter((r) => r.course === course);
-        return (
-          course +
-          ': ' +
-          items.filter((r) => r.done).length +
-          '/' +
-          items.length
-        );
-      })
-      .join(' · ');
   if (section === 'Money') {
     const sum = (kind: string) =>
       list
@@ -184,59 +196,150 @@ function render() {
       money(sum('Savings') - sum('Spending'));
   }
   el('summary').textContent = summary;
-  el('records').replaceChildren(
-    ...list.map((r) => {
-      const row = document.createElement('li'),
-        body = document.createElement('div');
-      const meta = document.createElement('small'),
-        title = document.createElement('strong'),
-        notes = document.createElement('p');
-      meta.textContent = [
-        dateLabel(r.day),
-        r.kind,
-        r.course,
-        r.minutes && r.minutes + ' min',
-        r.cents && money(r.cents),
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      title.textContent = (r.done ? '✓ ' : '') + r.title;
-      notes.textContent = r.notes;
-      body.append(meta, title, notes);
-      const edit = document.createElement('button');
-      edit.textContent = 'Edit';
-      edit.setAttribute('aria-label', 'Edit ' + r.title);
-      edit.onclick = () => openEntry(r);
-      if (trackable(r.kind)) {
-        const toggle = document.createElement('button');
-        toggle.textContent = r.done ? 'Reopen' : 'Complete';
-        toggle.setAttribute('aria-label', toggle.textContent + ' ' + r.title);
-        toggle.onclick = () =>
-          void write(async () => {
-            const { data, error } = await db!
-              .from('pilot_records')
-              .update({ done: !r.done, revision: r.revision + 1 })
-              .eq('id', r.id)
-              .eq('revision', r.revision)
-              .select('id');
-            if (error) throw error;
-            if (!data.length) {
-              await refresh();
-              throw Error(
-                'Entry changed on another device. Review its current status.',
-              );
-            }
-          });
-        const actions = document.createElement('div');
-        actions.className = 'actions';
-        actions.append(toggle, edit);
-        row.append(body, actions);
-      } else row.append(body, edit);
-      return row;
-    }),
-  );
+  el('summary').hidden = curriculum;
+  el('records').replaceChildren();
+  el('curriculum').replaceChildren();
+  if (curriculum) {
+    for (const course of courses) {
+      const entries = list.filter((r) => r.course === course);
+      const milestone = records.find(
+        (r) => r.starter_slot === courseSlot(course),
+      );
+      const group = document.createElement('section');
+      group.className = 'course-group';
+      const heading = document.createElement('h3');
+      heading.textContent = course;
+      const progress = document.createElement('p');
+      const status = milestone?.done
+        ? 'Completed' +
+          (milestone.completed_on
+            ? ' ' + dateLabel(milestone.completed_on)
+            : '')
+        : 'Incomplete';
+      progress.textContent =
+        status +
+        ' · ' +
+        entries.filter((r) => r.done).length +
+        ' of ' +
+        entries.length +
+        ' tracked items complete';
+      const add = document.createElement('button');
+      add.textContent = 'Add lesson or topic';
+      add.onclick = () => openEntry(undefined, course);
+      const complete = document.createElement('button');
+      complete.textContent = milestone?.done
+        ? 'Edit course completion'
+        : 'Mark course complete';
+      complete.onclick = () => openEntry(milestone, course, true);
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.append(add, complete);
+      const items = document.createElement('ul');
+      items.append(...entries.map(recordRow));
+      group.append(heading, progress, actions, items);
+      el('curriculum').append(group);
+    }
+  } else el('records').append(...list.map(recordRow));
 }
+function recordRow(r: Entry) {
+  const row = document.createElement('li'),
+    body = document.createElement('div');
+  const meta = document.createElement('small'),
+    title = document.createElement('strong'),
+    notes = document.createElement('p');
+  meta.textContent = [
+    dateLabel(r.day),
+    r.kind,
+    section !== 'Course progress' && r.course,
+    r.done && r.completed_on && 'Completed ' + dateLabel(r.completed_on),
+    r.minutes && r.minutes + ' min',
+    r.cents && money(r.cents),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  title.textContent = (r.done ? '✓ ' : '') + r.title;
+  notes.textContent = r.notes;
+  body.append(meta, title, notes);
+  const edit = document.createElement('button');
+  edit.textContent = 'Edit';
+  edit.setAttribute('aria-label', 'Edit ' + r.title);
+  edit.onclick = () => openEntry(r);
+  if (trackable(r.kind)) {
+    const toggle = document.createElement('button');
+    toggle.textContent = r.done ? 'Reopen' : 'Complete';
+    toggle.setAttribute('aria-label', toggle.textContent + ' ' + r.title);
+    toggle.onclick = () =>
+      void write(async () => {
+        const { data, error } = await db!
+          .from('pilot_records')
+          .update({
+            done: !r.done,
+            revision: r.revision + 1,
+            ...(sections['Course progress'].includes(r.kind) && {
+              completed_on: r.done ? null : today(),
+            }),
+          })
+          .eq('id', r.id)
+          .eq('revision', r.revision)
+          .select('id');
+        if (error) throw error;
+        if (!data.length) {
+          await refresh();
+          throw Error(
+            'Entry changed on another device. Review its current status.',
+          );
+        }
+      });
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(toggle, edit);
+    row.append(body, actions);
+  } else row.append(body, edit);
+  return row;
+}
+let guestRequest = 0;
+async function refreshGuest() {
+  const ticket = ++guestRequest;
+  const result = await db?.rpc('pilot_guest_progress');
+  if (ticket !== guestRequest) return;
+  const totals = result?.data;
+  const available =
+    !result?.error &&
+    [
+      totals?.flight_minutes,
+      totals?.lessons_completed,
+      totals?.milestones_completed,
+    ].every((n) => Number.isSafeInteger(n) && n >= 0);
+  el('flightTime').textContent = available
+    ? Math.floor(totals.flight_minutes / 60) +
+      'h ' +
+      (totals.flight_minutes % 60) +
+      'm'
+    : '—';
+  el('lessonsDone').textContent = available
+    ? String(totals.lessons_completed)
+    : '—';
+  el('milestonesDone').textContent = available
+    ? String(totals.milestones_completed)
+    : '—';
+  el('guestStatus').textContent = available
+    ? ''
+    : 'Training totals are currently unavailable.';
+}
+el('share').hidden = false;
+el('share').onclick = async () => {
+  const link = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  )!.href;
+  try {
+    await navigator.clipboard.writeText(link);
+    el('shareStatus').textContent = 'Progress link copied.';
+  } catch {
+    el('shareStatus').textContent = 'Share this link: ' + link;
+  }
+};
 async function refresh() {
+  void refreshGuest();
   if (!db || !owner) return;
   const ticket = ++request,
     loaded: Entry[] = [];
@@ -276,12 +379,14 @@ function sessionChanged(session: Session | null) {
   if (owner) {
     status('Loading planner…');
     void refresh();
-  } else
+  } else {
+    void refreshGuest();
     status(
       user
         ? 'This account is not the planner owner. Sign in with the owner account.'
         : '',
     );
+  }
 }
 if (db) {
   login.querySelector('button')!.disabled = false;
@@ -289,7 +394,10 @@ if (db) {
     // Leave the auth callback before making authenticated database calls.
     setTimeout(() => sessionChanged(session), 0);
   });
-} else status('Supabase is not configured. Owner sign-in is unavailable.');
+} else {
+  void refreshGuest();
+  status('Supabase is not configured. Owner sign-in is unavailable.');
+}
 login.onsubmit = async (event) => {
   event.preventDefault();
   if (!db) return;
@@ -319,6 +427,11 @@ for (const name of Object.keys(sections) as Section[]) {
 el('add').onclick = () => openEntry();
 el('cancel').onclick = () => dialog.close();
 field('kind').onchange = fields;
+field('done').onchange = () => {
+  fields();
+  if (!field('completed_on').disabled && !field('completed_on').value)
+    field('completed_on').value = today();
+};
 el('prev').onclick = () => {
   monday = shift(monday, -7);
   render();
@@ -340,6 +453,7 @@ async function write(operation: () => Promise<void>) {
   if (writing || !owner) return;
   const actor = owner;
   writing = true;
+  el('desk').inert = true;
   const controls = [
     ...form.querySelectorAll('button'),
     el<HTMLButtonElement>('starter'),
@@ -362,6 +476,7 @@ async function write(operation: () => Promise<void>) {
     }
   } finally {
     writing = false;
+    el('desk').inert = false;
     controls.forEach((b) => (b.disabled = false));
   }
 }
@@ -387,6 +502,10 @@ form.onsubmit = (event) => {
         ? null
         : Math.round(Number(value('amount')) * 100),
       done: !field('done').disabled && field('done').checked,
+      ...((courseAward ||
+        sections['Course progress'].includes(value('kind'))) && {
+        completed_on: field('done').checked ? value('completed_on') : null,
+      }),
     };
     const query = editing
       ? db!
@@ -394,12 +513,20 @@ form.onsubmit = (event) => {
           .update({ ...row, revision: editing.revision + 1 })
           .eq('id', editing.id)
           .eq('revision', editing.revision)
-      : db!
-          .from('pilot_records')
-          .upsert(
-            { ...row, id: draftId },
-            { onConflict: 'id', ignoreDuplicates: true },
-          );
+      : courseAward
+        ? db!
+            .from('pilot_records')
+            .insert({
+              ...row,
+              id: draftId,
+              starter_slot: courseSlot(courseAward),
+            })
+        : db!
+            .from('pilot_records')
+            .upsert(
+              { ...row, id: draftId },
+              { onConflict: 'id', ignoreDuplicates: true },
+            );
     const { data, error } = await query.select('id');
     if (error) throw error;
     if (editing && !data.length) {
@@ -445,11 +572,9 @@ el('starter').onclick = () =>
       course: courses[i],
       starter_slot: monday + ':' + i,
     }));
-    const { error } = await db!
-      .from('pilot_records')
-      .upsert(blocks, {
-        onConflict: 'owner_id,starter_slot',
-        ignoreDuplicates: true,
-      });
+    const { error } = await db!.from('pilot_records').upsert(blocks, {
+      onConflict: 'owner_id,starter_slot',
+      ignoreDuplicates: true,
+    });
     if (error) throw error;
   });
