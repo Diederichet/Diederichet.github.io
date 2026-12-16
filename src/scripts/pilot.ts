@@ -390,6 +390,17 @@ function recordRow(r: Entry) {
   return row;
 }
 let guestRequest = 0;
+const guestLessons = new Map(
+  Object.entries(catalog).flatMap(([course, chapters]) =>
+    chapters.flatMap(chapter => chapter.items.map(item =>
+      [item.id, {title: item.title, path: course + ' › ' + chapter.title}] as const))),
+);
+function showGuestLesson(card: 'next' | 'last', id: unknown) {
+  const lesson = typeof id === 'number' ? guestLessons.get(id) : undefined;
+  const empty = card === 'next' ? 'No remaining curriculum items.' : 'No curriculum lessons completed yet.';
+  el(card + 'Lesson').textContent = lesson?.title ?? (id === null ? empty : 'Lesson details unavailable.');
+  el(card + 'Path').textContent = lesson?.path ?? '';
+}
 async function refreshGuest() {
   const ticket = ++guestRequest;
   const result = await db?.rpc('pilot_guest_progress');
@@ -414,6 +425,8 @@ async function refreshGuest() {
   el('milestonesDone').textContent = available
     ? String(totals.milestones_completed)
     : '—';
+  showGuestLesson('next', available ? totals.next_lesson_id : undefined);
+  showGuestLesson('last', available ? totals.last_lesson_id : undefined);
   el('guestStatus').textContent = available
     ? ''
     : 'Training totals are currently unavailable.';

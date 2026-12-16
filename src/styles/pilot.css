@@ -225,3 +225,7 @@
 .course-group ul:empty { display: none; }
 .curriculum-chapter { margin-top: 8px; border-top: 1px solid var(--line); }
 .curriculum-chapter summary { padding: 14px 0; cursor: pointer; font-weight: 600; }
+.guest-lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.guest-lessons section { border: 1px solid var(--line); padding: 18px 20px; overflow-wrap: anywhere; }
+.guest-lessons h3 { font-size: .9rem; color: var(--accent); letter-spacing: 0; margin-bottom: 10px; }
+.guest-lessons p { font-size: .9rem; margin: 4px 0 0; }

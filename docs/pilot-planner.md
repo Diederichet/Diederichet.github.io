@@ -23,9 +23,11 @@ The portfolio serves the interface at `/pilot-planner/`. Private entries live in
 
 ## Public progress for friends and family
 
-After [001_pilot_planner.sql](../supabase/migrations/001_pilot_planner.sql), run [002_guest_progress.sql](../supabase/migrations/002_guest_progress.sql) once in the Supabase SQL Editor. If the planner is already configured, run **only the second migration**. No new key, account, or change to the table's permissions is needed.
+Apply the numbered migrations in order in the Supabase SQL Editor. After the base table, [002_guest_progress.sql](../supabase/migrations/002_guest_progress.sql) enables public totals, [003_curriculum_dates.sql](../supabase/migrations/003_curriculum_dates.sql) adds completion dates, and [004_guest_lessons.sql](../supabase/migrations/004_guest_lessons.sql) adds the public lesson cards. If 001–003 are already installed, run only 004. No new key, account, or guest access to the private table is needed.
 
-Share the deployed planner URL using **Copy progress link**. Before login, visitors see total time from Flight journal durations, the number of Lesson entries marked completed, and the number of completed Milestone entries. Study time and Topic entries do not count as flight time or completed lessons. The database calculates these totals from the designated owner's records; visitors cannot retrieve individual records, titles, dates, notes, or financial information. Reopening, editing, or deleting an entry updates the totals on the next refresh. A dash means totals could not be loaded, not zero.
+Share the deployed planner URL using **Copy progress link**. Before login, visitors see logged flight time, completed lesson and milestone counts, and two curriculum cards. The database returns just the totals and the two public catalog IDs; the browser looks up their course, chapter, and lesson titles. No private titles, dates, notes, or finances are returned.
+
+**Just finished** shows the completed catalog item with the latest completion date. For ties, the most recently logged completion wins. Older records without a logged timestamp use curriculum order to break ties. **Up next** shows the first incomplete catalog item in that course, or the first remaining item in catalog order if that course is finished. Explicitly completed courses are skipped. With no completed items, the tracker starts at the first lesson. These cards follow curriculum progress, not weekly study blocks or manually entered lessons. After updating the curriculum snapshot, update the ordered ID lists in a new migration as well.
 
 ## Course checklists and completion dates
 
@@ -35,7 +37,7 @@ Under **Course progress**, expand a chapter to see the public LMS outline in sou
 
 Items start incomplete. **Mark complete** opens a form with today's Greenville date selected; change the date if needed and save. **Edit completion** lets you correct the date or uncheck **Completed**. These records sync via Supabase, not your Pilot Institute account. Quiz completions count as completed LMS items in the guest lesson total. Existing manually entered lessons and topics remain separate rather than being matched by ambiguous titles. **Add lesson or topic** still works for extras.
 
-**Mark course complete** records a separate, dated milestone. Finishing every item you have entered does not automatically finish the course, since your checklist may be partial. To undo course completion, use **Edit course completion**, uncheck **Completed**, and save. A completed course counts once toward public milestones, not lessons; titles and dates remain private.
+**Mark course complete** records a separate, dated milestone. Finishing every item you have entered does not automatically finish the course. To undo course completion, use **Edit course completion**, uncheck **Completed**, and save. A completed course counts once toward public milestones, not lessons; its completion date remains private.
 
 ## Local use
 
