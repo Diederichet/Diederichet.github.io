@@ -1,0 +1,8 @@
+---
+import { roles, experienceUrl } from '../data/profile';
+interface Props { detailed?: boolean }
+---
+<ol class="role-list">{roles.map(role => <li>
+  <div><strong>{role.employer}</strong><small>{role.dates}</small></div>
+  <div><a href={experienceUrl(role.slug)}>{role.title}</a>{Astro.props.detailed && <p>{role.summary}</p>}</div>
+</li>)}</ol>

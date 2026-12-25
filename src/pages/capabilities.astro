@@ -1,0 +1,7 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { capabilities, experienceUrl } from '../data/profile';
+---
+<Layout title="Technical capabilities" description="How Ethan applies analytics, Oracle development, business applications, automation, and consulting skills in enterprise manufacturing.">
+<div class="wrap section"><p class="eyebrow">Applied in professional roles</p><h1>Technical capabilities</h1><p class="lead">The tools vary with the problem. These are the capabilities I’ve put to work for business users and engineering teams.</p>
+{capabilities.map(item => <section class="split"><h2>{item.title}</h2><div><p>{item.application}</p><ul class="tags">{item.tools.map(tool => <li>{tool}</li>)}</ul><a href={experienceUrl(item.role)}>{item.evidence} →</a></div></section>)}</div></Layout>

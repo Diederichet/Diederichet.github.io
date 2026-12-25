@@ -1,0 +1,16 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Contribution from '../../components/Contribution.astro';
+import { roles } from '../../data/profile';
+export function getStaticPaths() {
+  return roles.map(role => ({ params: { slug: role.slug }, props: { role } }));
+}
+const { role } = Astro.props;
+---
+<Layout title={role.title + ' at ' + role.employer} description={role.summary}>
+<article class="wrap section"><a class="back" href="/experience/">← All experience</a>
+<header class="role-head"><p class="eyebrow">{role.employer}</p><h1>{role.title}</h1><p class="meta">{role.dates} &nbsp; / &nbsp; {role.location}</p><p class="lead">{role.summary}</p></header>
+<div class="split"><h2>Scope of the role</h2><div><p>{role.context}</p><p>{role.collaboration}</p></div></div>
+{role.contributions.length > 0 && <section class="split"><h2>Selected contributions</h2><div>{role.contributions.map(item => <Contribution item={item}/>)}</div></section>}
+<a class="more" href="/capabilities/">Related technical capabilities →</a></article>
+</Layout>

@@ -1,30 +1,29 @@
 ---
 import '../styles/global.css';
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+import { profile } from '../data/profile';
+import { publishedProjects } from '../data/projects';
+interface Props { title: string; description: string; profilePage?: boolean }
+const { description, profilePage } = Astro.props;
+const title = Astro.props.title.includes(profile.name) ? Astro.props.title : Astro.props.title + ' | ' + profile.name;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [['Experience','/experience/'],['Capabilities','/capabilities/'],['About','/about/']];
+if ((await publishedProjects()).length) nav.push(['Projects','/#projects']);
+const person = { '@type': 'Person', '@id': new URL('/#ethan', Astro.site).href, name: profile.name, url: Astro.site, sameAs: [profile.github, profile.linkedin], jobTitle: 'Junior Technical Consultant', worksFor: { '@type': 'Organization', name: 'Lean360' }, alumniOf: { '@type': 'CollegeOrUniversity', name: 'Clemson University' } };
 ---
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
-    <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header wrap">
-      <a class="identity" href="/" aria-label="Ethan Diederich home"><span class="monogram" aria-hidden="true">ED.</span> Ethan Diederich</a>
-      <nav aria-label="Main navigation"><a href="/#projects">Projects</a><a href="/#about">About</a></nav>
-    </header>
-    <main id="main"><slot /></main>
-    <footer class="wrap site-footer"><span>© {new Date().getFullYear()} Ethan Diederich</span><span>Data. Context. Useful applications.</span></footer>
-  </body>
-</html>
+<html lang="en"><head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{title}</title><meta name="description" content={description}/>
+  <meta property="og:title" content={title}/><meta property="og:description" content={description}/>
+  <meta property="og:type" content={profilePage ? 'profile' : 'website'}/><meta property="og:url" content={canonical}/>
+  <link rel="canonical" href={canonical}/><link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  {Astro.url.pathname === '/pilot-planner/' && <meta name="robots" content="noindex"/>}
+  {profilePage && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'ProfilePage', url: canonical, mainEntity: person })}/>}
+</head><body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="mast"><div class="wrap bar-inner"><a class="identity" href="/"><span class="monogram" aria-hidden="true">ED</span>Ethan Diederich</a>
+<nav class="main-nav" aria-label="Main navigation">{nav.map(([label,url]) => <a href={url} aria-current={Astro.url.pathname === url ? 'page' : undefined}>{label}</a>)}<a href="#contact">Contact</a></nav></div></header>
+<main id="main" tabindex="-1"><slot/></main>
+<footer id="contact"><div class="wrap foot"><div><strong>Contact Ethan</strong><p>For roles in analytics, business systems, and consulting.</p></div>
+<div class="links"><a href={profile.linkedin}>Message on LinkedIn</a><a href={profile.github}>GitHub</a><a href={profile.resume} download>Résumé (PDF)</a></div></div></footer>
+</body></html>

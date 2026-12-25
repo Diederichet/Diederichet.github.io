@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { profile } from '../data/profile';
+---
+<Layout title="About Ethan Diederich" description="Ethan’s approach to business systems, his path from the Paint Shop to consulting, and his Clemson information systems education." profilePage>
+<article class="wrap section"><p class="eyebrow">About Ethan</p><h1>Start with the operation.</h1>
+<div class="reading"><p class="lead">What will someone do differently after reading this report? It’s the question I like to ask before choosing a chart, writing a query, or building a form.</p>
+<p>During my BMW co-op rotations, I saw how much context sits behind a number. Paint component usage means something different when an engineer can see the estimated cost beside it. A defect trend is more useful when someone can narrow it to a shift and ask what was happening then.</p>
+<p>Consulting has given me another perspective on the same problem. I need to understand what a stakeholder is asking for, work out what the underlying system can support, and explain the trade-offs clearly. I enjoy staying involved after deployment: the questions people ask once they use a tool tell me what I still need to learn.</p></div>
+<section class="split"><h2>Education</h2><div>{profile.education.map(entry => <div><h3>{entry.institution}</h3><p>{entry.degree}<br/>{entry.detail}</p><small>Graduated {entry.date}</small></div>)}</div></section>
+{profile.certifications.length > 0 && <section class="split"><h2>Certifications</h2><ul>{profile.certifications.map(entry => <li><a href={entry.verification}>{entry.title}</a> · {entry.status}</li>)}</ul></section>}
+<a class="more" href="/experience/">Read my professional experience →</a></article></Layout>

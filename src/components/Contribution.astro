@@ -1,0 +1,12 @@
+---
+import type { Contribution } from '../data/profile';
+interface Props { item: Contribution; employer?: string; href?: string }
+const { item, employer, href } = Astro.props;
+---
+<article class="contribution" id={item.id}>
+  {employer && <p class="eyebrow">{employer}</p>}
+  <h3>{href ? <a href={href}>{item.title}</a> : item.title}</h3>
+  <p>{item.need}</p><p>{item.work}</p>
+  <p class="significance"><strong>Why it matters</strong> {item.significance}</p>
+  <ul class="tags" aria-label="Applied skills">{item.skills.map(skill => <li>{skill}</li>)}</ul>
+</article>
