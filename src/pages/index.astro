@@ -21,5 +21,26 @@ const projects = await publishedProjects();
 <section class="band"><div class="wrap section"><p class="eyebrow">Selected contributions</p><h2>Inside the work</h2>
 <div class="pair">{roles.slice(0,2).map(role => <Contribution item={role.contributions[0]} employer={role.employer} href={experienceUrl(role.slug + '#' + role.contributions[0].id)}/>)}</div></div></section>
 <section class="wrap section"><p class="eyebrow">Professional background</p><h2>Employment history</h2><RoleList/><a class="more" href="/capabilities/">Explore applied technical capabilities →</a></section>
-{projects.length > 0 && <section class="wrap section" id="projects"><h2>Personal projects</h2>{projects.map(({ id, data }) => <article><h3><a href={'/projects/' + id + '/'}>{data.title}</a></h3><p>{data.summary}</p></article>)}</section>}
+{projects.length > 0 && (
+  <section class="band" id="projects" aria-labelledby="projects-title">
+    <div class="wrap section">
+      <p class="eyebrow">Independent work</p>
+      <h2 id="projects-title">Featured projects</h2>
+      {projects.map(({ id, data }) => (
+        <article class:list={['project-preview', { pair: data.preview }]}>
+          <div>
+            <h3><a href={`/projects/${id}/`}>{data.title}</a></h3>
+            <p>{data.summary}</p>
+            <div class="links">
+              <a class="button" href={`/projects/${id}/`}>Read case study <span aria-hidden="true">→</span></a>
+              {data.application && <a href={data.application}>Launch Application</a>}
+              {data.source && <a href={data.source}>View Source Code</a>}
+            </div>
+          </div>
+          {data.preview && <img {...data.preview} loading="lazy" />}
+        </article>
+      ))}
+    </div>
+  </section>
+)}
 </Layout>

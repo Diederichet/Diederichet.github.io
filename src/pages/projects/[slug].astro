@@ -9,10 +9,20 @@ const { project } = Astro.props;
 const { Content } = await render(project);
 ---
 <Layout title={project.data.title} description={project.data.summary}>
-  <article class="wrap reading section">
-    <a href="/#projects">Personal projects</a>
-    <h1>{project.data.title}</h1><p class="lead">{project.data.summary}</p>
-    <Content />
-    {project.data.source && <a href={project.data.source}>View source code</a>}
+  <article class="wrap section case-study">
+    <header>
+      <a class="back" href="/#projects">← Featured projects</a>
+      <h1>{project.data.title}</h1>
+      <p class="lead">{project.data.summary}</p>
+      {(project.data.application || project.data.source) && (
+        <div class="links">
+          {project.data.application && <a class="button" href={project.data.application}>Launch Application <span aria-hidden="true">↗</span></a>}
+          {project.data.source && <a href={project.data.source}>View Source Code</a>}
+        </div>
+      )}
+    </header>
+    <div class="case-body">
+      <Content />
+    </div>
   </article>
 </Layout>

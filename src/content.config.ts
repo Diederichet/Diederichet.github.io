@@ -10,6 +10,13 @@ export const collections = {
       summary: z.string(),
       status: z.enum(['draft', 'in development', 'published']),
       source: z.url().optional(),
+      application: z.url().optional(),
+      preview: z.object({
+        src: z.string(),
+        alt: z.string(),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }).optional(),
     }),
   }),
 };
